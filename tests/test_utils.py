@@ -1,11 +1,13 @@
 """Tests for utility functions."""
 from __future__ import annotations
 
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from skill_eval_runner.utils import parse_skill_md, rebuild_skill_md
+from skill_eval_runner.utils import call_claude, parse_skill_md, rebuild_skill_md
 
 
 class TestParseSkillMd(unittest.TestCase):
@@ -44,6 +46,22 @@ class TestRebuildSkillMd(unittest.TestCase):
         self.assertIn("name: foo", result)
         self.assertIn("New body content.", result)
         self.assertNotIn("Old body.", result)
+
+
+class TestCallClaude(unittest.TestCase):
+    @patch("skill_eval_runner.utils.subprocess.run")
+    def test_includes_stdout_in_error_message(self, mock_run):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["claude"],
+            returncode=1,
+            stdout="API Error: Rate limit reached\n",
+            stderr="",
+        )
+
+        with self.assertRaises(RuntimeError) as ctx:
+            call_claude("hello")
+
+        self.assertIn("stdout: API Error: Rate limit reached", str(ctx.exception))
 
 
 if __name__ == "__main__":

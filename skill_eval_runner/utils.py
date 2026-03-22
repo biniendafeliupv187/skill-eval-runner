@@ -30,8 +30,16 @@ def call_claude(prompt: str, model: str | None = None, timeout: int = 300) -> st
         timeout=timeout,
     )
     if result.returncode != 0:
+        stdout = result.stdout.strip()
+        stderr = result.stderr.strip()
+        details = []
+        if stdout:
+            details.append(f"stdout: {stdout}")
+        if stderr:
+            details.append(f"stderr: {stderr}")
+        detail_text = "\n".join(details) if details else "no output captured"
         raise RuntimeError(
-            f"claude -p exited {result.returncode}\nstderr: {result.stderr}"
+            f"claude -p exited {result.returncode}\n{detail_text}"
         )
     return result.stdout
 
