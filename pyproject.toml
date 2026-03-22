@@ -1,0 +1,11 @@
+[project]
+name = "skill-eval-runner"
+version = "0.1.0"
+description = "Automated evaluation and optimization tool for Claude Code skills"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+
+[build-system]
+requires = ["setuptools>=45"]
+build-backend = "setuptools.backends._legacy:_Backend"

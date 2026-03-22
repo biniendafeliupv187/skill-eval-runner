@@ -1,0 +1,36 @@
+{
+  "skill_name": "lookin-mcp-router",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "帮我看下当前连接上的 iOS App 现在界面层级，先给我一个适合人看的精简树，不用 JSON。",
+      "expected_output": "Route to get_hierarchy with format text.",
+      "assertions": [
+        { "id": "calls-get-hierarchy", "text": "调用了 get_hierarchy tool" },
+        { "id": "uses-text-format", "text": "get_hierarchy 使用了 format: \"text\" 而不是 \"json\"" },
+        { "id": "no-status-first", "text": "没有先调用 status（用户没有提连接问题）" }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "页面上有很多 UIButton，我想先快速定位所有 UIButton，再挑一个继续看它的详细属性。",
+      "expected_output": "Search first, then get_view with layerOid.",
+      "assertions": [
+        { "id": "calls-search-first", "text": "第一个有效 tool 调用是 search（而不是直接拉 get_hierarchy）" },
+        { "id": "search-targets-uibutton", "text": "search 的 query 包含 \"UIButton\"" },
+        { "id": "calls-get-view", "text": "后续调用了 get_view 查看某个按钮的详细属性" },
+        { "id": "get-view-uses-layer-oid", "text": "get_view 传入的是 layerOid（而不是 oid）" }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我有这个 label 的 layerOid：0x7f8b1c2d3e4f，帮我把它的文字改成 Hello World。",
+      "expected_output": "Detect layerOid vs oid mismatch for text modification.",
+      "assertions": [
+        { "id": "rejects-layeroid-for-text", "text": "明确指出用户提供的是 layerOid，但修改 text 需要的是 oid，两者不同" },
+        { "id": "no-blind-modify-with-wrong-id", "text": "没有直接用 layerOid 调用 modify_view 修改 text" },
+        { "id": "suggests-get-oid", "text": "提示用户如何获取正确的 oid（通过 get_hierarchy 或 search）" }
+      ]
+    }
+  ]
+}

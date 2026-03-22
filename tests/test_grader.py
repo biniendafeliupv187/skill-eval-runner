@@ -1,0 +1,63 @@
+"""Tests for regex pre-grading in grader.py."""
+from __future__ import annotations
+
+import unittest
+
+from skill_eval_runner.grader import _try_regex_grade
+
+
+class TestRegexGrade(unittest.TestCase):
+    RESPONSE = (
+        "[TOOL_CALL] search(query: UIButton)\n"
+        "[TOOL_CALL] get_view(layerOid: 0x123)\n"
+        'format: "text"\n'
+    )
+
+    def test_called_tool(self):
+        self.assertTrue(_try_regex_grade(self.RESPONSE, "调用了 search tool"))
+        self.assertTrue(_try_regex_grade(self.RESPONSE, "调用了 get_view"))
+        self.assertFalse(_try_regex_grade(self.RESPONSE, "调用了 status tool"))
+
+    def test_first_tool(self):
+        self.assertTrue(
+            _try_regex_grade(self.RESPONSE, "第一个 tool 调用是 search")
+        )
+        self.assertFalse(
+            _try_regex_grade(self.RESPONSE, "第一个 tool 调用是 get_view")
+        )
+
+    def test_not_called_first(self):
+        self.assertTrue(
+            _try_regex_grade(self.RESPONSE, "没有先调用 status")
+        )
+        self.assertFalse(
+            _try_regex_grade(self.RESPONSE, "没有先调用 search")
+        )
+
+    def test_not_called_at_all(self):
+        self.assertTrue(
+            _try_regex_grade(self.RESPONSE, "没有调用 modify_view")
+        )
+        self.assertFalse(
+            _try_regex_grade(self.RESPONSE, "没有调用 search")
+        )
+
+    def test_format_text(self):
+        self.assertTrue(
+            _try_regex_grade(self.RESPONSE, '使用了 format: "text"')
+        )
+
+    def test_param_layeroid(self):
+        self.assertTrue(
+            _try_regex_grade(self.RESPONSE, "传入的是 layerOid")
+        )
+
+    def test_returns_none_for_complex(self):
+        result = _try_regex_grade(
+            self.RESPONSE, "明确指出 layerOid 和 oid 的区别"
+        )
+        self.assertIsNone(result)
+
+
+if __name__ == "__main__":
+    unittest.main()

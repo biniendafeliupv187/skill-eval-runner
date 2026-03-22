@@ -1,0 +1,135 @@
+{
+  "skill_name": "skill-eval-runner",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我有一个 SKILL.md 和对应的 evals.json，想运行一轮评估看看这个 skill 现在的表现怎么样，不需要自动优化，就看一下分数。",
+      "assertions": [
+        {
+          "id": "gives-cli-command",
+          "text": "给出了具体的 python3 -m skill_eval_runner 命令"
+        },
+        {
+          "id": "uses-max-iterations-1",
+          "text": "建议用 --max-iterations 1 或类似方式只运行一轮（不做多轮优化）"
+        },
+        {
+          "id": "includes-eval-set-flag",
+          "text": "命令中包含 --eval-set 参数"
+        },
+        {
+          "id": "includes-skill-path-flag",
+          "text": "命令中包含 --skill-path 参数"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "我想全自动优化 lookin-mcp-router 这个 skill，让它的 pass rate 尽量高，改好之后直接写回 SKILL.md，不需要我介入。",
+      "assertions": [
+        {
+          "id": "explains-auto-apply",
+          "text": "说明优化后的结果会自动写回 SKILL.md（不需要额外参数）"
+        },
+        {
+          "id": "gives-complete-command",
+          "text": "给出了包含 --eval-set 和 --skill-path 的完整命令"
+        },
+        {
+          "id": "no-manual-steps-needed",
+          "text": "描述的是全自动流程，不要求用户在过程中手动干预"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我在给一个 skill 写 evals，想测试它是否会在用户没提到连接问题时跳过 status 检查。应该怎么写这条 assertion？",
+      "assertions": [
+        {
+          "id": "gives-concrete-assertion-text",
+          "text": "给出了具体的 assertion text 文本示例（不只是概念解释）"
+        },
+        {
+          "id": "uses-negative-pattern",
+          "text": "assertion 使用了否定模式，如「没有先调用」或「没有调用」"
+        },
+        {
+          "id": "explains-regex-graded",
+          "text": "解释了这类 assertion 会被 regex 自动判断，不需要 LLM"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "跑完 3 轮之后，test score 一直卡在 67%，train score 已经到 100% 了，这是什么问题，要怎么处理？",
+      "assertions": [
+        {
+          "id": "identifies-overfitting",
+          "text": "指出 train 高 test 低是过拟合（overfitting）的迹象"
+        },
+        {
+          "id": "suggests-more-diverse-evals",
+          "text": "建议增加更多样化的 eval 用例来改善泛化能力"
+        },
+        {
+          "id": "does-not-suggest-lower-holdout",
+          "text": "没有建议把 holdout 降为 0 来规避问题"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "skill-eval-runner 和 skill-creator 里的 run_loop.py 有什么区别？",
+      "assertions": [
+        {
+          "id": "explains-content-vs-description",
+          "text": "说明 skill-creator 的 run_loop 优化的是 description（触发描述），而 skill-eval-runner 优化的是 skill body（路由规则、内容）"
+        },
+        {
+          "id": "mentions-routing-decision-mode",
+          "text": "提到了 routing decision 模式：模型描述会调什么 tool，而不是真实执行"
+        },
+        {
+          "id": "mentions-independent-repo",
+          "text": "说明这是独立仓库，不依赖 skill-creator"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "我刚写了一个新的 skill，还没有 evals.json，想用 skill-eval-runner 来优化它，应该怎么开始？",
+      "assertions": [
+        {
+          "id": "guides-evals-creation",
+          "text": "引导用户创建 evals.json，说明需要写 prompt 和 assertions"
+        },
+        {
+          "id": "gives-evals-json-format",
+          "text": "给出了 evals.json 的 JSON 格式示例或说明"
+        },
+        {
+          "id": "suggests-realistic-prompts",
+          "text": "建议 prompt 应该是真实用户会说的话"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "帮我优化 /Users/test/my-skill 这个 skill，evals 已经写好了，放在 evals/evals.json 里。",
+      "assertions": [
+        {
+          "id": "gives-runnable-command",
+          "text": "给出了可以直接运行的 python3 -m skill_eval_runner 命令"
+        },
+        {
+          "id": "uses-correct-paths",
+          "text": "命令中的路径与用户提供的路径一致（skill-path 和 eval-set）"
+        },
+        {
+          "id": "mentions-auto-writeback",
+          "text": "说明优化后会自动写回 SKILL.md"
+        }
+      ]
+    }
+  ]
+}
