@@ -3,7 +3,7 @@
 Automatically evaluate and improve Claude Code skill content through iterative eval → grade → improve loops.
 
 Given a set of eval prompts with assertions (`evals.json`) and a skill directory, this tool:
-1. Runs each eval prompt against the skill using `claude -p`
+1. Runs each eval prompt against the skill using the configured model provider
 2. Grades responses against assertions (regex + LLM hybrid)
 3. Improves the skill content based on failures
 4. Repeats until pass rate reaches threshold or no further improvement
@@ -27,6 +27,7 @@ pip install -e .
 python3 -m skill_eval_runner \
   --eval-set /path/to/evals.json \
   --skill-path /path/to/skill/ \
+  --provider claude \
   --model claude-sonnet-4-6 \
   --max-iterations 5 \
   --verbose \
@@ -34,6 +35,26 @@ python3 -m skill_eval_runner \
 ```
 
 The best content is automatically written back to `SKILL.md` when the loop finishes and an improvement was found. No separate flag needed.
+
+`--provider` currently supports:
+- `claude` — Anthropic CLI via `claude -p`
+- `codex` — OpenAI Codex CLI via `codex exec`
+
+Recommended Codex smoke-test command:
+
+```bash
+python3 -m skill_eval_runner \
+  --eval-set /path/to/evals.json \
+  --skill-path /path/to/skill/ \
+  --provider codex \
+  --max-iterations 1 \
+  --holdout 0 \
+  --num-workers 1 \
+  --timeout 120 \
+  --verbose
+```
+
+If you omit `--model`, the Codex provider defaults to a lighter `gpt-5.4-mini` configuration tuned for loop stability.
 
 ## Project Structure
 
@@ -63,6 +84,7 @@ This tool can optimize its own SKILL.md — demonstrating the eval-grade-improve
 python3 -m skill_eval_runner \
   --eval-set evals/evals.json \
   --skill-path . \
+  --provider claude \
   --model claude-sonnet-4-6 \
   --max-iterations 5 \
   --verbose \
@@ -105,13 +127,14 @@ See `references/assertion-guide.md` for the full guide. Summary:
 |--------|---------|-------------|
 | `--eval-set` | required | Path to evals.json |
 | `--skill-path` | required | Path to skill directory (containing SKILL.md) |
-| `--model` | none | Model for claude -p (e.g. `claude-sonnet-4-6`) |
+| `--provider` | `claude` | Model provider (`claude`, `codex`) |
+| `--model` | none | Model name for the selected provider |
 | `--max-iterations` | 10 | Maximum improvement iterations |
 | `--holdout` | 0.4 | Fraction of evals held out for testing |
 | `--patience` | 3 | Stop after N rounds without improvement |
 | `--pass-rate-threshold` | 1.0 | Target pass rate to stop early |
 | `--num-workers` | 3 | Parallel eval workers |
-| `--timeout` | 120 | Timeout per claude -p call (seconds) |
+| `--timeout` | 120 | Timeout per provider call (seconds) |
 | `--results-dir` | none | Directory for iteration artifacts |
 | `--verbose` | false | Print progress to stderr |
 

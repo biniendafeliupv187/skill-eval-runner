@@ -28,9 +28,15 @@ def main(argv: list[str] | None = None) -> None:
         help="Path to the skill directory (containing SKILL.md).",
     )
     parser.add_argument(
+        "--provider",
+        choices=("claude", "codex"),
+        default="claude",
+        help="Model provider to use for loop execution (default: claude).",
+    )
+    parser.add_argument(
         "--model",
         default=None,
-        help="Model to use for claude -p calls (e.g. claude-sonnet-4-6).",
+        help="Model name for the selected provider.",
     )
     parser.add_argument(
         "--max-iterations",
@@ -66,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
         "--timeout",
         type=int,
         default=120,
-        help="Timeout in seconds for each claude -p call (default: 120).",
+        help="Timeout in seconds for each provider call (default: 120).",
     )
     parser.add_argument(
         "--results-dir",
@@ -100,6 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     result = run_loop(
         evals=evals,
         skill_path=args.skill_path,
+        provider=args.provider,
         model=args.model,
         max_iterations=args.max_iterations,
         holdout=args.holdout,
@@ -113,4 +120,3 @@ def main(argv: list[str] | None = None) -> None:
 
     # Print report
     print_report(result, verbose=args.verbose)
-

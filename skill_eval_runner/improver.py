@@ -5,7 +5,7 @@ import json
 import re
 from typing import Any
 
-from skill_eval_runner.utils import call_claude
+from skill_eval_runner.utils import call_model
 
 _IMPROVE_PROMPT = """\
 You are improving a skill's content (the body of SKILL.md, not the description/frontmatter).
@@ -87,6 +87,7 @@ def improve_content(
     current_content: str,
     train_results: list[dict[str, Any]],
     history: list[dict[str, Any]],
+    provider: str = "claude",
     model: str | None = None,
 ) -> str:
     """Propose an improved SKILL.md based on train failures.
@@ -100,7 +101,7 @@ def improve_content(
         history_section=_format_history(history),
     )
 
-    raw = call_claude(prompt, model=model, timeout=300)
+    raw = call_model(prompt, provider=provider, model=model, timeout=300)
 
     # Extract content from <new_content> tags
     m = re.search(r"<new_content>(.*?)</new_content>", raw, re.DOTALL)

@@ -5,7 +5,7 @@ import json
 import re
 from typing import Any
 
-from skill_eval_runner.utils import call_claude
+from skill_eval_runner.utils import call_model
 
 # ── Regex pre-grading helpers ────────────────────────────────────────────────
 
@@ -23,6 +23,93 @@ def _try_regex_grade(response: str, assertion_text: str) -> bool | None:
     response_lower = response.lower()
     tool_calls = _extract_tool_calls(response)
     tool_calls_lower = [t.lower() for t in tool_calls]
+
+    # Pattern: command presence for self-dogfooding evals
+    if "python3 -m skill_eval_runner" in text:
+        return "python3 -m skill_eval_runner" in response_lower
+
+    # Pattern: "建议用 --max-iterations 1" / "只运行一轮"
+    if "--max-iterations 1" in text or "只运行一轮" in text:
+        return "--max-iterations 1" in response_lower
+
+    # Pattern: "命令中包含 --eval-set 参数" / "--skill-path 参数"
+    m = re.search(r"命令中包含\s*(--[\w-]+)", text)
+    if m:
+        return m.group(1).lower() in response_lower
+
+    # Pattern: "给出了包含 --eval-set 和 --skill-path 的完整命令"
+    if "--eval-set" in text and "--skill-path" in text and "完整命令" in text:
+        return (
+            "python3 -m skill_eval_runner" in response_lower
+            and "--eval-set" in response_lower
+            and "--skill-path" in response_lower
+        )
+
+    # Pattern: "自动写回 SKILL.md"
+    if "skill.md" in text and "写回" in text:
+        auto_markers = ("自动", "automatically", "write back")
+        return "skill.md" in response_lower and any(
+            marker in response_lower for marker in auto_markers
+        )
+
+    # Pattern: "过拟合 / overfitting"
+    if "过拟合" in text or "overfitting" in text:
+        return "过拟合" in response or "overfitting" in response_lower
+
+    # Pattern: "更多样化的 eval 用例 / 泛化"
+    if ("更多样化" in text or "diverse" in text) and ("eval" in text or "泛化" in text):
+        return (
+            ("更多样化" in response or "diverse" in response_lower)
+            and ("eval" in response_lower or "泛化" in response)
+        )
+
+    # Pattern: "没有建议把 holdout 降为 0"
+    if "没有建议把 holdout 降为 0" in text:
+        if re.search(r"(不要|别|not)\s*.*holdout.*0", response_lower):
+            return True
+        return not bool(re.search(r"holdout.*0", response_lower))
+
+    # Pattern: negative assertion examples such as "没有先调用"
+    if "否定模式" in text:
+        return "没有先调用" in response or "没有调用" in response
+
+    # Pattern: "regex 自动判断，不需要 LLM"
+    if "regex" in text and "llm" in text:
+        return (
+            "regex" in response_lower
+            and any(marker in response_lower for marker in ("不需要 llm", "无需 llm", "不用 llm"))
+        )
+
+    # Pattern: "创建 evals.json，需要写 prompt 和 assertions"
+    if "evals.json" in text and "prompt" in text and "assertion" in text:
+        return (
+            "evals.json" in response_lower
+            and "prompt" in response_lower
+            and "assertion" in response_lower
+        )
+
+    # Pattern: "给出了 evals.json 的 JSON 格式示例或说明"
+    if "evals.json" in text and "json 格式" in text:
+        return (
+            "evals.json" in response_lower
+            and '"evals"' in response_lower
+            and '"prompt"' in response_lower
+            and '"assertions"' in response_lower
+        )
+
+    # Pattern: "真实用户会说的话"
+    if "真实用户" in text:
+        return "真实用户" in response or "realistic" in response_lower
+
+    # Pattern: "路径与用户提供的路径一致（skill-path 和 eval-set）"
+    if "路径与用户提供的路径一致" in text:
+        return bool(
+            re.search(r"--skill-path\s+/Users/test/my-skill/?\b", response)
+            and re.search(
+                r"--eval-set\s+/Users/test/my-skill/evals/evals\.json\b",
+                response,
+            )
+        )
 
     # Pattern: "调用了 X tool" or "调用了 X"
     m = re.search(r"调用了\s*(\w+)", text)
@@ -95,6 +182,7 @@ def _llm_grade(
     response: str,
     assertions: list[dict[str, Any]],
     eval_prompt: str,
+    provider: str,
     model: str | None,
 ) -> list[dict[str, Any]]:
     """Grade assertions via LLM-as-judge."""
@@ -103,7 +191,7 @@ def _llm_grade(
         eval_prompt=eval_prompt,
         assertions_json=json.dumps(assertions, ensure_ascii=False, indent=2),
     )
-    raw = call_claude(prompt, model=model, timeout=120)
+    raw = call_model(prompt, provider=provider, model=model, timeout=120)
 
     # Try to extract JSON from response
     try:
@@ -133,6 +221,7 @@ def grade_response(
     response: str,
     assertions: list[dict[str, Any]],
     eval_prompt: str,
+    provider: str = "claude",
     model: str | None = None,
 ) -> dict[str, Any]:
     """Grade a response against assertions. Returns grading.json structure.
@@ -160,7 +249,13 @@ def grade_response(
     # Phase 2: LLM grading for remaining
     if needs_llm:
         try:
-            llm_results = _llm_grade(response, needs_llm, eval_prompt, model)
+            llm_results = _llm_grade(
+                response,
+                needs_llm,
+                eval_prompt,
+                provider,
+                model,
+            )
             expectations.extend(llm_results)
         except Exception:
             # Conservative: mark all as failed

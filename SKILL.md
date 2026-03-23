@@ -61,6 +61,7 @@ Field requirements:
 python3 -m skill_eval_runner \
   --eval-set <skill-dir>/evals/evals.json \
   --skill-path <skill-dir>/ \
+  --provider claude \
   --model claude-sonnet-4-6 \
   --max-iterations 5 \
   --verbose \
@@ -73,6 +74,22 @@ The loop will:
 - Improve skill content based on train failures
 - Stop when test pass rate reaches 100%, patience exhausted, or max iterations reached
 - **Automatically write the best content back to SKILL.md** if improved
+
+Recommended Codex smoke-test command:
+
+```bash
+python3 -m skill_eval_runner \
+  --eval-set <skill-dir>/evals/evals.json \
+  --skill-path <skill-dir>/ \
+  --provider codex \
+  --max-iterations 1 \
+  --holdout 0 \
+  --num-workers 1 \
+  --timeout 120 \
+  --verbose
+```
+
+If `--model` is omitted with `--provider codex`, the loop uses a lighter default model tuned for smoke tests.
 
 ### Step 5: Report results
 
@@ -88,7 +105,8 @@ After the loop finishes:
 |------|---------|---------|
 | `--eval-set` | required | Path to `evals.json` file |
 | `--skill-path` | required | Directory containing `SKILL.md` |
-| `--model` | none | Model for `claude -p` calls |
+| `--provider` | `claude` | Model provider (`claude`, `codex`) |
+| `--model` | none | Model name for the selected provider |
 | `--max-iterations` | 10 | Max improvement cycles (3-5 for quick runs) |
 | `--holdout` | 0.4 | Fraction held out as test set (lower for small eval sets) |
 | `--patience` | 3 | Stop after N rounds without improvement |

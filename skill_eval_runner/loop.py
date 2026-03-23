@@ -68,7 +68,8 @@ def _save_iteration(
 def run_loop(
     evals: list[dict[str, Any]],
     skill_path: Path,
-    model: str,
+    provider: str = "claude",
+    model: str | None = None,
     max_iterations: int = 10,
     holdout: float = 0.4,
     patience: int = 3,
@@ -116,6 +117,7 @@ def run_loop(
         responses = run_all_evals(
             skill_content=current_content,
             evals=all_evals,
+            provider=provider,
             model=model,
             timeout=timeout,
             num_workers=num_workers,
@@ -148,6 +150,7 @@ def run_loop(
                     response=response,
                     assertions=e.get("assertions", []),
                     eval_prompt=e["prompt"],
+                    provider=provider,
                     model=model,
                 )
             all_gradings.append(
@@ -241,6 +244,7 @@ def run_loop(
                 current_content=current_content,
                 train_results=train_results,
                 history=blinded_history,
+                provider=provider,
                 model=model,
             )
             current_content = new_content
