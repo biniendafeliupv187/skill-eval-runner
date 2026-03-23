@@ -87,7 +87,7 @@
         },
         {
           "id": "mentions-routing-decision-mode",
-          "text": "提到了 routing decision 模式：模型描述会调什么 tool，而不是真实执行"
+          "text": "提到模型描述会调用什么工具（而非真实执行）"
         },
         {
           "id": "mentions-independent-repo",
