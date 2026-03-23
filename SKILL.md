@@ -30,7 +30,8 @@ Look for `<skill-dir>/evals/evals.json`. If it exists, go to Step 4.
 
 ### Step 3: Create evals.json (if missing)
 
-Read the skill's `SKILL.md` to understand what it does, then generate evals:
+Read the skill's `SKILL.md` to understand what it does, then generate evals.
+**Show the user the following format and fill it in:**
 
 1. Write 5-8 realistic user prompts that exercise the skill's key decisions
 2. For each prompt, write 2-4 assertions (read `references/assertion-guide.md` for patterns)
@@ -72,7 +73,9 @@ The loop will:
 - Grade responses with regex (fast) + LLM fallback
 - Improve skill content based on train failures
 - Stop when test pass rate reaches 100%, patience exhausted, or max iterations reached
-- **Automatically write the best content back to SKILL.md** if improved
+- **Automatically write the best content back to SKILL.md if improved — no extra flags needed**
+
+No manual intervention required between iterations.
 
 ### Step 5: Report results
 
@@ -114,3 +117,13 @@ After the loop finishes:
 ## Writing assertions
 
 For detailed assertion patterns (regex-graded vs LLM-graded), read `references/assertion-guide.md`.
+
+## How this differs from skill-creator
+
+| | skill-eval-runner | skill-creator's `run_loop.py` |
+|---|---|---|
+| **What it optimizes** | Skill body (instructions, routing rules, content) | Skill description (triggering accuracy) |
+| **Eval mode** | Routing decision: model *describes* what tools it would call using `[TOOL_CALL]` markers — no real execution | Trigger test: checks whether Claude decides to invoke the skill at all |
+| **Standalone?** | Yes — independent Python package, no dependency on skill-creator | Part of the skill-creator plugin |
+
+Use skill-eval-runner when the skill already triggers correctly but you want the *content* to be more accurate or complete. Use skill-creator's loop when the skill isn't triggering on the right prompts.

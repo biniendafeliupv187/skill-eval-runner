@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any
 
 from skill_eval_runner.utils import call_claude
@@ -58,6 +59,12 @@ def _try_regex_grade(response: str, assertion_text: str) -> bool | None:
         param = m.group(1).lower()
         return param in response_lower
 
+    # Pattern: "提到了 X" 或 "包含 X" — check that string X appears in the response
+    m = re.search(r"(?:提到了|包含)\s+(\S+)", text)
+    if m:
+        target = m.group(1).lower()
+        return target in response_lower
+
     return None  # Can't determine — needs LLM
 
 
@@ -97,33 +104,41 @@ def _llm_grade(
     eval_prompt: str,
     model: str | None,
 ) -> list[dict[str, Any]]:
-    """Grade assertions via LLM-as-judge."""
+    """Grade assertions via LLM-as-judge. Retries once on failure."""
     prompt = _GRADER_PROMPT.format(
         response=response,
         eval_prompt=eval_prompt,
         assertions_json=json.dumps(assertions, ensure_ascii=False, indent=2),
     )
-    raw = call_claude(prompt, model=model, timeout=120)
 
-    # Try to extract JSON from response
-    try:
-        # Try direct parse first
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        # Try extracting JSON from markdown code block
-        m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, re.DOTALL)
-        if m:
-            data = json.loads(m.group(1))
-        else:
-            # Last resort: find first { to last }
-            start = raw.find("{")
-            end = raw.rfind("}") + 1
-            if start >= 0 and end > start:
-                data = json.loads(raw[start:end])
-            else:
-                raise
+    last_exc: Exception | None = None
+    for attempt in range(2):  # 1 retry
+        try:
+            raw = call_claude(prompt, model=model, timeout=180)
 
-    return data.get("expectations", [])
+            # Try to extract JSON from response
+            try:
+                data = json.loads(raw)
+            except json.JSONDecodeError:
+                m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, re.DOTALL)
+                if m:
+                    data = json.loads(m.group(1))
+                else:
+                    start = raw.find("{")
+                    end = raw.rfind("}") + 1
+                    if start >= 0 and end > start:
+                        data = json.loads(raw[start:end])
+                    else:
+                        raise
+
+            return data.get("expectations", [])
+
+        except Exception as e:
+            last_exc = e
+            if attempt == 0:
+                time.sleep(5)
+
+    raise last_exc  # type: ignore[misc]
 
 
 # ── Public API ───────────────────────────────────────────────────────────────

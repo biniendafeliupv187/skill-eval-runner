@@ -20,11 +20,12 @@ A user sends you this request:
 {eval_prompt}
 </request>
 
-Respond to the user's request by following the skill's instructions exactly.
-If the skill involves tool usage, describe your tool call plan using:
+Respond to the user's request in plain text — explain what you would do and include specific commands, steps, or examples. Do NOT attempt to execute any commands or use any tools. This is a text-only conversation.
+
+If the skill involves tool calls, represent them inline as:
 [TOOL_CALL] tool_name(param1: value1, param2: value2)
 
-Be specific and concrete. Follow the skill's rules exactly.\
+Be specific and concrete. Include actual command examples with placeholder paths where needed.\
 """
 
 

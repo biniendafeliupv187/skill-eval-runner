@@ -58,6 +58,17 @@ class TestRegexGrade(unittest.TestCase):
         )
         self.assertIsNone(result)
 
+    def test_mentions_term(self):
+        response = "这是经典的过拟合（overfitting）问题，建议增加多样化的 eval。"
+        self.assertTrue(_try_regex_grade(response, "提到了 过拟合"))
+        self.assertTrue(_try_regex_grade(response, "提到了 多样化"))
+        self.assertFalse(_try_regex_grade(response, "提到了 holdout"))
+
+    def test_contains_term(self):
+        response = "命令需要包含 --eval-set 和 --skill-path 参数。"
+        self.assertTrue(_try_regex_grade(response, "包含 --eval-set"))
+        self.assertFalse(_try_regex_grade(response, "包含 --apply"))
+
 
 if __name__ == "__main__":
     unittest.main()

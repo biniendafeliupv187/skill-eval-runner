@@ -65,8 +65,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--timeout",
         type=int,
-        default=120,
-        help="Timeout in seconds for each claude -p call (default: 120).",
+        default=180,
+        help="Timeout in seconds for each claude -p call (default: 180).",
     )
     parser.add_argument(
         "--results-dir",

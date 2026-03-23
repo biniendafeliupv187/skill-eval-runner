@@ -74,7 +74,7 @@ def run_loop(
     patience: int = 3,
     pass_rate_threshold: float = 1.0,
     num_workers: int = 3,
-    timeout: int = 120,
+    timeout: int = 180,
     verbose: bool = False,
     results_dir: Path | None = None,
 ) -> dict[str, Any]:
