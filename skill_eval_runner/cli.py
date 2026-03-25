@@ -63,6 +63,12 @@ def main(argv: list[str] | None = None) -> None:
         help="Number of parallel eval workers (default: 3).",
     )
     parser.add_argument(
+        "--runs-per-eval",
+        type=int,
+        default=1,
+        help="Number of repeated runs to execute for each eval/config pair (default: 1).",
+    )
+    parser.add_argument(
         "--timeout",
         type=int,
         default=180,
@@ -73,6 +79,11 @@ def main(argv: list[str] | None = None) -> None:
         type=Path,
         default=None,
         help="Directory to save iteration artifacts. If not set, no artifacts are saved.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Run the full loop but do not write the best content back to SKILL.md.",
     )
     parser.add_argument(
         "--verbose", "-v",
@@ -100,12 +111,15 @@ def main(argv: list[str] | None = None) -> None:
     result = run_loop(
         evals=evals,
         skill_path=args.skill_path,
+        provider="claude",
         model=args.model,
         max_iterations=args.max_iterations,
         holdout=args.holdout,
         patience=args.patience,
         pass_rate_threshold=args.pass_rate_threshold,
         num_workers=args.num_workers,
+        runs_per_eval=args.runs_per_eval,
+        dry_run=args.dry_run,
         timeout=args.timeout,
         verbose=args.verbose,
         results_dir=args.results_dir,
@@ -113,4 +127,3 @@ def main(argv: list[str] | None = None) -> None:
 
     # Print report
     print_report(result, verbose=args.verbose)
-

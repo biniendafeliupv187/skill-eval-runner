@@ -8,15 +8,17 @@ from skill_eval_runner.grader import _try_regex_grade
 
 class TestRegexGrade(unittest.TestCase):
     RESPONSE = (
-        "[TOOL_CALL] search(query: UIButton)\n"
+        '[TOOL_CALL] search(query: UIButton, format: "text")\n'
         "[TOOL_CALL] get_view(layerOid: 0x123)\n"
-        'format: "text"\n'
     )
 
     def test_called_tool(self):
         self.assertTrue(_try_regex_grade(self.RESPONSE, "调用了 search tool"))
         self.assertTrue(_try_regex_grade(self.RESPONSE, "调用了 get_view"))
         self.assertFalse(_try_regex_grade(self.RESPONSE, "调用了 status tool"))
+        self.assertFalse(
+            _try_regex_grade("我会调用 search tool，但这里没有真的调用。", "调用了 search")
+        )
 
     def test_first_tool(self):
         self.assertTrue(
@@ -41,11 +43,25 @@ class TestRegexGrade(unittest.TestCase):
         self.assertFalse(
             _try_regex_grade(self.RESPONSE, "没有调用 search")
         )
+        self.assertTrue(
+            _try_regex_grade("只是提到 search，不是真的调用。", "没有调用 search")
+        )
 
     def test_format_text(self):
         self.assertTrue(
             _try_regex_grade(self.RESPONSE, '使用了 format: "text"')
         )
+        self.assertFalse(
+            _try_regex_grade(
+                '[TOOL_CALL] search(query: UIButton)\n我建议使用 format: "json"',
+                '使用了 format: "json"',
+            )
+        )
+
+    def test_param_value_checks_use_structured_tool_args(self):
+        response = '[TOOL_CALL] search(query: "UIButton", format: "json")\nDone.\n'
+        self.assertTrue(_try_regex_grade(response, '使用了 format: "json"'))
+        self.assertFalse(_try_regex_grade(response, '使用了 format: "text"'))
 
     def test_param_layeroid(self):
         self.assertTrue(

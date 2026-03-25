@@ -69,17 +69,25 @@ python3 -m skill_eval_runner \
   --eval-set <skill-dir>/evals/evals.json \
   --skill-path <skill-dir>/ \
   --model claude-sonnet-4-6 \
+  --runs-per-eval 3 \
   --max-iterations 5 \
   --verbose \
   --results-dir <skill-dir>/results/
 ```
 
 The loop will:
-- Split evals into 60% train / 40% test
+- Split evals into 60% train / 40% test, stratified by `should_trigger` when available
+- Run both candidate and baseline configurations for each eval in isolated Claude workspaces
+- Install each skill version under `.claude/skills/` inside the run directory
+- Repeat each eval/config pair `--runs-per-eval` times when requested
 - Grade responses with regex (fast) + LLM fallback
+- Treat `should_trigger` as a scored expectation when it is present in an eval
+- Write benchmark and review artifacts into each iteration workspace
+- Capture timing, tool-call counts, and error counts for benchmark/review
+- Include benchmark analyst notes and any available `feedback.json` comments in the improvement prompt
 - Improve skill content based on train failures
 - Stop when test pass rate reaches 100%, patience exhausted, or max iterations reached
-- **Automatically write the best content back to SKILL.md if improved — no extra flags needed**
+- **Automatically write the best content back to SKILL.md only if it stays valid and meets the configured threshold**
 
 No manual intervention required between iterations.
 
@@ -97,13 +105,16 @@ After the loop finishes:
 |------|---------|---------|
 | `--eval-set` | required | Path to `evals.json` file |
 | `--skill-path` | required | Directory containing `SKILL.md` |
-| `--model` | none | Model for `claude -p` calls |
+| `--model` | none | Claude model for execution and grading |
 | `--max-iterations` | 10 | Max improvement cycles (3-5 for quick runs) |
 | `--holdout` | 0.4 | Fraction held out as test set (lower for small eval sets) |
 | `--patience` | 3 | Stop after N rounds without improvement |
 | `--pass-rate-threshold` | 1.0 | Target pass rate |
 | `--num-workers` | 3 | Parallel eval workers |
+| `--runs-per-eval` | 1 | Repeated runs per eval/config pair |
+| `--timeout` | 180 | Timeout per Claude run |
 | `--results-dir` | none | Directory for iteration artifacts |
+| `--dry-run` | off | Skip writing best content back to `SKILL.md` |
 | `--verbose` | off | Print progress |
 
 ## Reading results
@@ -147,7 +158,7 @@ For additional patterns and examples, read `references/assertion-guide.md`.
 | | skill-eval-runner | skill-creator's `run_loop.py` |
 |---|---|---|
 | **What it optimizes** | Skill body — the instructions, routing rules, and content quality inside SKILL.md | Skill description — the triggering conditions that determine when Claude invokes the skill |
-| **Eval mode** | Routing decision mode: the model uses `[TOOL_CALL]` markers to describe what tools it would call — no tools are actually executed | Trigger test: verifies Claude decides to invoke the skill at the right moments. The eval itself runs the model and checks the routing decision without executing the skill's real tools |
+| **Eval mode** | Real Claude task execution inside an isolated run directory. Tool calls are extracted from the real transcript and exposed as `[TOOL_CALL]` markers for grading. | Trigger test: verifies Claude decides to invoke the skill at the right moments. The eval itself runs the model and checks the routing decision without executing the skill's real tools |
 | **Standalone** | Yes — this is an independent Python package (`skill_eval_runner`), not part of skill-creator | Part of the skill-creator plugin |
 
 When to use which:

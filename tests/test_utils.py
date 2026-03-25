@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from skill_eval_runner.utils import call_claude, parse_skill_md, rebuild_skill_md
+from skill_eval_runner.utils import call_claude, call_model, parse_skill_md, rebuild_skill_md
 
 
 class TestParseSkillMd(unittest.TestCase):
@@ -62,6 +62,37 @@ class TestCallClaude(unittest.TestCase):
             call_claude("hello")
 
         self.assertIn("stdout: API Error: Rate limit reached", str(ctx.exception))
+
+
+class TestCallModel(unittest.TestCase):
+    @patch("skill_eval_runner.utils.subprocess.run")
+    def test_claude_provider_builds_expected_command(self, mock_run):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["claude"],
+            returncode=0,
+            stdout="ok",
+            stderr="",
+        )
+
+        result = call_model(
+            "hello",
+            provider="claude",
+            model="claude-sonnet-4-6",
+            timeout=12,
+        )
+
+        self.assertEqual(result, "ok")
+        args, kwargs = mock_run.call_args
+        self.assertEqual(
+            args[0],
+            ["claude", "-p", "--output-format", "text", "--model", "claude-sonnet-4-6"],
+        )
+        self.assertEqual(kwargs["input"], "hello")
+        self.assertEqual(kwargs["timeout"], 12)
+
+    def test_unknown_provider_raises(self):
+        with self.assertRaises(ValueError):
+            call_model("hello", provider="unknown")
 
 
 if __name__ == "__main__":
